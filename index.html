@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban Board</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 0;
+            padding-bottom: 80px;
+            display: flex;
+            flex-direction: column;
+            width: 100vw;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            padding: 4px 8px;
+            background: transparent;
+            color: #333;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: rgba(0,0,0,0.05);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .slider-control {
+            display: flex;
+            align-items: center;
+        }
+
+        #columnSlider {
+            width: 120px;
+            cursor: pointer;
+            height: 4px;
+        }
+
+        .kanban-board {
+            display: grid;
+            gap: 0;
+            transition: grid-template-columns 0.3s ease;
+            grid-auto-rows: min-content;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            align-content: start;
+            position: relative;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .kanban-board.single-column .card {
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+        .kanban-board.single-column .column-header,
+        .kanban-board.single-column .column-description {
+            border-left: none;
+            border-right: none;
+        }
+
+        .column-header {
+            font-weight: 600;
+            font-size: 16px;
+            padding: 15px 15px 10px 15px;
+            border-right: 1px solid #e0e0e0;
+            color: #333;
+        }
+
+        .column-header:first-child {
+            border-left: 1px solid #e0e0e0;
+        }
+
+        .column-description {
+            font-size: 12px;
+            color: #666;
+            padding: 0 15px 15px 15px;
+            border-bottom: 2px solid #e0e0e0;
+            border-right: 1px solid #e0e0e0;
+            line-height: 1.4;
+        }
+
+        .column-description:first-child {
+            border-left: 1px solid #e0e0e0;
+        }
+
+        .column-border {
+            position: absolute;
+            top: auto;
+            bottom: 0;
+            border-right: 1px solid #e0e0e0;
+            pointer-events: none;
+            width: 0;
+            z-index: 1;
+        }
+
+        .column-border-left {
+            position: absolute;
+            top: auto;
+            bottom: 0;
+            left: 0;
+            border-left: 1px solid #e0e0e0;
+            pointer-events: none;
+            width: 0;
+            z-index: 1;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #ffffff 0%, #f5f5f5 100%);
+            padding: 12px 14px;
+            margin: 0 8px 8px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 
+                0 2px 4px rgba(0, 0, 0, 0.06),
+                0 1px 2px rgba(0, 0, 0, 0.04),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            position: relative;
+            z-index: 2;
+            overflow: hidden;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, 
+                rgba(99, 102, 241, 0.3) 0%,
+                rgba(139, 92, 246, 0.3) 50%,
+                rgba(236, 72, 153, 0.3) 100%);
+            opacity: 0.6;
+        }
+
+        .card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 0, 0, 0.02) 2px,
+                    rgba(0, 0, 0, 0.02) 4px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 0, 0, 0.02) 2px,
+                    rgba(0, 0, 0, 0.02) 4px
+                );
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 4px 8px rgba(0, 0, 0, 0.1),
+                0 2px 4px rgba(0, 0, 0, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            border-color: rgba(0, 0, 0, 0.12);
+        }
+
+        .card:nth-child(odd) {
+            background: linear-gradient(135deg, #fafafa 0%, #f0f0f0 100%);
+        }
+
+        .card:nth-child(3n) {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f8f8 100%);
+        }
+
+        .card-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 14px;
+            color: #1a1a1a;
+            position: relative;
+            z-index: 1;
+            letter-spacing: -0.01em;
+            text-shadow: 0 1px 1px rgba(255, 255, 255, 0.8);
+        }
+
+        .card-content {
+            font-size: 12px;
+            color: #666;
+            position: relative;
+            z-index: 1;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .modal-header {
+            padding: 24px 24px 16px 24px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin: 0;
+            flex: 1;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 24px;
+            color: #666;
+            cursor: pointer;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: all 0.2s;
+            margin-left: 16px;
+        }
+
+        .modal-close:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-section {
+            margin-bottom: 24px;
+        }
+
+        .modal-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .modal-section-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .modal-section-content {
+            font-size: 15px;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .modal-stage-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="controls">
+            <div class="pagination-controls">
+                <button id="prevBtn" class="nav-btn">←</button>
+                <button id="nextBtn" class="nav-btn">→</button>
+            </div>
+            <div class="slider-control">
+                <input type="range" id="columnSlider" min="1" max="7" value="4">
+            </div>
+        </div>
+        
+        <div class="kanban-board" id="kanbanBoard">
+            <!-- Columns will be dynamically shown based on pagination and slider -->
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle"></h2>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be dynamically inserted -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const stages = [
+            { id: 1, name: 'Pre-Sales', description: 'Initial customer engagement and discovery phase.', cards: [
+                { id: 1, title: 'Customer needs assessment', description: 'Identify and document customer requirements, pain points, and business objectives.', details: 'Conduct discovery meetings with stakeholders to understand their business challenges, current processes, and desired outcomes. Document requirements and create a needs assessment report.' },
+                { id: 2, title: 'Solution proposal', span: 2, description: 'Develop and present a tailored solution proposal addressing customer needs.', details: 'Create a comprehensive proposal that outlines how your solution addresses the identified needs. Include pricing, timeline, and value proposition. This often spans into Co-Innovation as you refine the proposal collaboratively.' },
+                { id: 3, title: 'Initial discovery call', description: 'First engagement with potential customer to understand their business.', details: 'Initial conversation to learn about the customer\'s business, challenges, and goals. Sets the foundation for the sales process.' }
+            ]},
+            { id: 2, name: 'Co-Innovation', description: 'Collaborative development and prototyping.', cards: [
+                { id: 4, title: 'Solution proposal', span: 2, description: 'Develop and present a tailored solution proposal addressing customer needs.', details: 'Create a comprehensive proposal that outlines how your solution addresses the identified needs. Include pricing, timeline, and value proposition. This often spans into Co-Innovation as you refine the proposal collaboratively.' },
+                { id: 5, title: 'Prototype development', description: 'Build a working prototype or proof of concept to demonstrate capabilities.', details: 'Develop a functional prototype that showcases key features and validates the proposed solution. This helps customers visualize the end product and provides early feedback.' },
+                { id: 6, title: 'Design collaboration', description: 'Work with customer to design and refine the solution together.', details: 'Collaborative design sessions where both teams work together to refine the solution. Includes user experience design, workflow optimization, and feature prioritization.' },
+                { id: 7, title: 'Pilot program setup', span: 2, description: 'Establish a pilot program to test the solution in a controlled environment.', details: 'Set up a limited pilot deployment to validate the solution with real data and workflows. This bridges Co-Innovation and Sales phases as it demonstrates value before contract signing.' }
+            ]},
+            { id: 3, name: 'Sales', description: 'Contract negotiation and deal closure.', cards: [
+                { id: 8, title: 'Pilot program setup', span: 2, description: 'Establish a pilot program to test the solution in a controlled environment.', details: 'Set up a limited pilot deployment to validate the solution with real data and workflows. This bridges Co-Innovation and Sales phases as it demonstrates value before contract signing.' },
+                { id: 9, title: 'Contract negotiation', description: 'Negotiate terms, pricing, and service level agreements.', details: 'Work through contract details including pricing structure, payment terms, service level agreements (SLAs), data security requirements, and legal terms. Ensure alignment on expectations and deliverables.' },
+                { id: 10, title: 'Pricing discussions', description: 'Finalize pricing model and payment structure.', details: 'Discuss and agree on pricing tiers, payment schedules, and any discounts or special terms. Ensure transparency and alignment on value proposition.' },
+                { id: 11, title: 'Deal closure', span: 2, description: 'Finalize contract and officially close the deal.', details: 'Complete all contract documentation, obtain necessary approvals and signatures, and officially close the deal. This transitions into the Onboard phase as you prepare for customer onboarding.' }
+            ]},
+            { id: 4, name: 'Onboard', description: 'Customer onboarding and initial setup.', cards: [
+                { id: 12, title: 'Deal closure', span: 2, description: 'Finalize contract and officially close the deal.', details: 'Complete all contract documentation, obtain necessary approvals and signatures, and officially close the deal. This transitions into the Onboard phase as you prepare for customer onboarding.' },
+                { id: 13, title: 'Account setup', description: 'Create customer account and configure initial settings.', details: 'Set up the customer account in your system, configure user access, establish billing, and initialize the customer profile with all relevant information.' },
+                { id: 14, title: 'Initial training', description: 'Provide onboarding training to key customer stakeholders.', details: 'Conduct training sessions to help customers understand how to use the solution. Cover key features, workflows, and best practices. May include both group sessions and one-on-one training.' },
+                { id: 15, title: 'Data migration', span: 2, description: 'Migrate customer data and configure integrations.', details: 'Work with the customer to migrate their existing data into the new system. This may involve data mapping, transformation, and validation. Also includes setting up any necessary integrations with their existing tools.' },
+                { id: 16, title: 'Go-live support', description: 'Provide hands-on support during initial go-live period.', details: 'Offer dedicated support during the first few weeks after go-live. Address questions, troubleshoot issues, and ensure smooth transition to everyday use.' }
+            ]},
+            { id: 5, name: 'Everyday Use', description: 'Regular usage and adoption phase.', cards: [
+                { id: 17, title: 'Data migration', span: 2, description: 'Migrate customer data and configure integrations.', details: 'Work with the customer to migrate their existing data into the new system. This may involve data mapping, transformation, and validation. Also includes setting up any necessary integrations with their existing tools.' },
+                { id: 18, title: 'Regular usage monitoring', description: 'Track customer usage patterns and adoption metrics.', details: 'Monitor how customers are using the solution, identify power users and areas of low adoption. Use this data to provide targeted support and identify expansion opportunities.' },
+                { id: 19, title: 'Ongoing support', description: 'Provide continuous customer support and assistance.', details: 'Handle support tickets, answer questions, troubleshoot issues, and ensure customers can effectively use the solution. Maintain high satisfaction levels through responsive support.' },
+                { id: 20, title: 'User feedback collection', span: 2, description: 'Gather feedback from users to improve the product and identify expansion opportunities.', details: 'Regularly collect feedback through surveys, interviews, and usage analytics. Understand what\'s working well and what could be improved. This feedback informs both product improvements and expansion opportunities.' }
+            ]},
+            { id: 6, name: 'Expand', description: 'Scaling usage and adding features.', cards: [
+                { id: 21, title: 'User feedback collection', span: 2, description: 'Gather feedback from users to improve the product and identify expansion opportunities.', details: 'Regularly collect feedback through surveys, interviews, and usage analytics. Understand what\'s working well and what could be improved. This feedback informs both product improvements and expansion opportunities.' },
+                { id: 22, title: 'Feature expansion', description: 'Add new features or modules based on customer needs.', details: 'Identify opportunities to expand usage by adding new features, modules, or capabilities that the customer needs. This could include additional integrations, advanced features, or new product lines.' },
+                { id: 23, title: 'User base growth', description: 'Help customer expand usage to more users or departments.', details: 'Work with the customer to identify opportunities to expand usage within their organization. This could involve onboarding new departments, adding more user licenses, or expanding to new use cases.' },
+                { id: 24, title: 'Upsell opportunities', span: 2, description: 'Identify and pursue opportunities to expand the relationship.', details: 'Proactively identify opportunities to expand the customer relationship through additional products, services, or higher-tier plans. This bridges Expand and Scale phases as larger deals require enterprise considerations.' }
+            ]},
+            { id: 7, name: 'Scale', description: 'Enterprise scaling and optimization.', cards: [
+                { id: 25, title: 'Upsell opportunities', span: 2, description: 'Identify and pursue opportunities to expand the relationship.', details: 'Proactively identify opportunities to expand the customer relationship through additional products, services, or higher-tier plans. This bridges Expand and Scale phases as larger deals require enterprise considerations.' },
+                { id: 26, title: 'Enterprise features', description: 'Implement enterprise-grade features and capabilities.', details: 'Deploy advanced enterprise features such as SSO, advanced security, compliance tools, and administrative controls. Ensure the solution meets enterprise requirements for security, governance, and scalability.' },
+                { id: 27, title: 'Performance optimization', description: 'Optimize system performance for large-scale usage.', details: 'Optimize the solution to handle enterprise-level usage. This includes database optimization, caching strategies, load balancing, and infrastructure scaling to ensure consistent performance at scale.' },
+                { id: 28, title: 'Strategic partnership', description: 'Develop strategic partnership and long-term roadmap.', details: 'Work with the customer as a strategic partner to align product roadmap with their long-term business goals. This includes executive-level engagement and co-innovation on future capabilities.' }
+            ]}
+        ];
+
+        let currentPage = 0;
+        let columnsToShow = 4;
+
+        const kanbanBoard = document.getElementById('kanbanBoard');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const columnSlider = document.getElementById('columnSlider');
+
+        function updateBoard() {
+            const startIndex = currentPage * columnsToShow;
+            const endIndex = Math.min(startIndex + columnsToShow, stages.length);
+            const visibleStages = stages.slice(startIndex, endIndex);
+            
+            kanbanBoard.innerHTML = '';
+            // When only one column, make it full width
+            kanbanBoard.style.gridTemplateColumns = columnsToShow === 1 ? '1fr' : `repeat(${columnsToShow}, 1fr)`;
+            
+            // Add class for single column styling
+            if (columnsToShow === 1) {
+                kanbanBoard.classList.add('single-column');
+            } else {
+                kanbanBoard.classList.remove('single-column');
+            }
+            
+            let currentRow = 1;
+            
+            // Create column headers
+            visibleStages.forEach((stage, colIndex) => {
+                const header = document.createElement('div');
+                header.className = 'column-header';
+                header.textContent = stage.name;
+                header.style.gridColumn = colIndex + 1;
+                header.style.gridRow = currentRow;
+                kanbanBoard.appendChild(header);
+            });
+            
+            currentRow++;
+            
+            // Create column descriptions
+            visibleStages.forEach((stage, colIndex) => {
+                const description = document.createElement('div');
+                description.className = 'column-description';
+                description.textContent = stage.description || '';
+                description.style.gridColumn = colIndex + 1;
+                description.style.gridRow = currentRow;
+                kanbanBoard.appendChild(description);
+            });
+            
+            currentRow++;
+            
+            // Track card positions for spanning
+            let rowPositions = Array(columnsToShow).fill(currentRow);
+            
+            // Create cards
+            visibleStages.forEach((stage, colIndex) => {
+                stage.cards.forEach(card => {
+                    const cardEl = document.createElement('div');
+                    cardEl.className = 'card';
+                    cardEl.innerHTML = `
+                        <div class="card-title">${card.title}</div>
+                    `;
+                    
+                    // Store card and stage data for modal
+                    cardEl.dataset.cardId = card.id;
+                    cardEl.dataset.stageId = stage.id;
+                    cardEl.dataset.cardData = JSON.stringify(card);
+                    cardEl.dataset.stageData = JSON.stringify(stage);
+                    
+                    // Add click handler
+                    cardEl.addEventListener('click', () => openModal(card, stage));
+                    
+                    const span = card.span ? Math.min(card.span, columnsToShow - colIndex) : 1;
+                    const row = Math.max(...rowPositions.slice(colIndex, colIndex + span));
+                    
+                    cardEl.style.gridColumn = `${colIndex + 1} / span ${span}`;
+                    cardEl.style.gridRow = row;
+                    
+                    // Update row positions for affected columns
+                    for (let i = colIndex; i < colIndex + span; i++) {
+                        rowPositions[i] = row + 1;
+                    }
+                    
+                    kanbanBoard.appendChild(cardEl);
+                });
+            });
+            
+            // Use requestAnimationFrame to ensure layout is calculated
+            requestAnimationFrame(() => {
+                const boardRect = kanbanBoard.getBoundingClientRect();
+                const columnWidth = boardRect.width / columnsToShow;
+                const headers = kanbanBoard.querySelectorAll('.column-header');
+                const descriptions = kanbanBoard.querySelectorAll('.column-description');
+                const topOffset = (headers[0]?.getBoundingClientRect().height || 0) + 
+                                 (descriptions[0]?.getBoundingClientRect().height || 0);
+                
+                // Add left border for first column
+                const leftBorder = document.createElement('div');
+                leftBorder.className = 'column-border-left';
+                leftBorder.style.top = `${topOffset}px`;
+                kanbanBoard.appendChild(leftBorder);
+                
+                // Add right borders between columns
+                for (let i = 0; i < columnsToShow - 1; i++) {
+                    const border = document.createElement('div');
+                    border.className = 'column-border';
+                    border.style.left = `${(i + 1) * columnWidth}px`;
+                    border.style.top = `${topOffset}px`;
+                    kanbanBoard.appendChild(border);
+                }
+            });
+            
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const maxPage = Math.ceil(stages.length / columnsToShow) - 1;
+            prevBtn.disabled = currentPage === 0;
+            nextBtn.disabled = currentPage >= maxPage;
+        }
+
+        function openModal(card, stage) {
+            const modalOverlay = document.getElementById('modalOverlay');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.textContent = card.title;
+            
+            let bodyContent = '';
+            
+            if (stage) {
+                bodyContent += `
+                    <div class="modal-section">
+                        <div class="modal-section-label">Stage</div>
+                        <div class="modal-section-content">
+                            <span class="modal-stage-badge">${stage.name}</span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (card.description) {
+                bodyContent += `
+                    <div class="modal-section">
+                        <div class="modal-section-label">Description</div>
+                        <div class="modal-section-content">${card.description}</div>
+                    </div>
+                `;
+            }
+            
+            if (card.details) {
+                bodyContent += `
+                    <div class="modal-section">
+                        <div class="modal-section-label">Details</div>
+                        <div class="modal-section-content">${card.details}</div>
+                    </div>
+                `;
+            }
+            
+            if (!card.description && !card.details) {
+                bodyContent += `
+                    <div class="modal-section">
+                        <div class="modal-section-content">No additional information available for this item.</div>
+                    </div>
+                `;
+            }
+            
+            modalBody.innerHTML = bodyContent;
+            modalOverlay.classList.add('active');
+            
+            // Prevent body scroll when modal is open
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modalOverlay = document.getElementById('modalOverlay');
+            modalOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // Modal event listeners
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalClose = document.getElementById('modalClose');
+        
+        modalClose.addEventListener('click', closeModal);
+        
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+        
+        // Close modal on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentPage > 0) {
+                currentPage--;
+                updateBoard();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            const maxPage = Math.ceil(stages.length / columnsToShow) - 1;
+            if (currentPage < maxPage) {
+                currentPage++;
+                updateBoard();
+            }
+        });
+
+        columnSlider.addEventListener('input', (e) => {
+            columnsToShow = parseInt(e.target.value);
+            currentPage = 0; // Reset to first page when changing columns
+            updateBoard();
+        });
+
+        // Set slider max to number of stages
+        columnSlider.max = stages.length;
+
+        // Initialize
+        updateBoard();
+    </script>
+</body>
+</html>
