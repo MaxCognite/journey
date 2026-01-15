@@ -130,6 +130,21 @@
             padding: 15px 15px 10px 15px;
             border-right: 1px solid #e0e0e0;
             color: #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .column-header-title {
+            flex: 1;
+        }
+
+        .column-header-dropoff {
+            font-size: 12px;
+            font-weight: 500;
+            color: #e74c3c;
+            margin-left: 12px;
+            white-space: nowrap;
         }
 
         .column-header:first-child {
@@ -415,43 +430,43 @@
     
     <script>
         const stages = [
-            { id: 1, name: 'Pre-Sales', description: 'Initial customer engagement and discovery phase.', cards: [
+            { id: 1, name: 'Pre-Sales', description: 'Initial customer engagement and discovery phase.', dropOff: 0, cards: [
                 { id: 1, title: 'Customer needs assessment', description: 'Identify and document customer requirements, pain points, and business objectives.', details: 'Conduct discovery meetings with stakeholders to understand their business challenges, current processes, and desired outcomes. Document requirements and create a needs assessment report.' },
                 { id: 2, title: 'Solution proposal', span: 2, description: 'Develop and present a tailored solution proposal addressing customer needs.', details: 'Create a comprehensive proposal that outlines how your solution addresses the identified needs. Include pricing, timeline, and value proposition. This often spans into Co-Innovation as you refine the proposal collaboratively.' },
                 { id: 3, title: 'Initial discovery call', description: 'First engagement with potential customer to understand their business.', details: 'Initial conversation to learn about the customer\'s business, challenges, and goals. Sets the foundation for the sales process.' }
             ]},
-            { id: 2, name: 'Co-Innovation', description: 'Collaborative development and prototyping.', cards: [
+            { id: 2, name: 'Co-Innovation', description: 'Collaborative development and prototyping.', dropOff: 15, cards: [
                 { id: 4, title: 'Solution proposal', span: 2, description: 'Develop and present a tailored solution proposal addressing customer needs.', details: 'Create a comprehensive proposal that outlines how your solution addresses the identified needs. Include pricing, timeline, and value proposition. This often spans into Co-Innovation as you refine the proposal collaboratively.' },
                 { id: 5, title: 'Prototype development', description: 'Build a working prototype or proof of concept to demonstrate capabilities.', details: 'Develop a functional prototype that showcases key features and validates the proposed solution. This helps customers visualize the end product and provides early feedback.' },
                 { id: 6, title: 'Design collaboration', description: 'Work with customer to design and refine the solution together.', details: 'Collaborative design sessions where both teams work together to refine the solution. Includes user experience design, workflow optimization, and feature prioritization.' },
                 { id: 7, title: 'Pilot program setup', span: 2, description: 'Establish a pilot program to test the solution in a controlled environment.', details: 'Set up a limited pilot deployment to validate the solution with real data and workflows. This bridges Co-Innovation and Sales phases as it demonstrates value before contract signing.' }
             ]},
-            { id: 3, name: 'Sales', description: 'Contract negotiation and deal closure.', cards: [
+            { id: 3, name: 'Sales', description: 'Contract negotiation and deal closure.', dropOff: 25, cards: [
                 { id: 8, title: 'Pilot program setup', span: 2, description: 'Establish a pilot program to test the solution in a controlled environment.', details: 'Set up a limited pilot deployment to validate the solution with real data and workflows. This bridges Co-Innovation and Sales phases as it demonstrates value before contract signing.' },
                 { id: 9, title: 'Contract negotiation', description: 'Negotiate terms, pricing, and service level agreements.', details: 'Work through contract details including pricing structure, payment terms, service level agreements (SLAs), data security requirements, and legal terms. Ensure alignment on expectations and deliverables.' },
                 { id: 10, title: 'Pricing discussions', description: 'Finalize pricing model and payment structure.', details: 'Discuss and agree on pricing tiers, payment schedules, and any discounts or special terms. Ensure transparency and alignment on value proposition.' },
                 { id: 11, title: 'Deal closure', span: 2, description: 'Finalize contract and officially close the deal.', details: 'Complete all contract documentation, obtain necessary approvals and signatures, and officially close the deal. This transitions into the Onboard phase as you prepare for customer onboarding.' }
             ]},
-            { id: 4, name: 'Onboard', description: 'Customer onboarding and initial setup.', cards: [
+            { id: 4, name: 'Onboard', description: 'Customer onboarding and initial setup.', dropOff: 8, cards: [
                 { id: 12, title: 'Deal closure', span: 2, description: 'Finalize contract and officially close the deal.', details: 'Complete all contract documentation, obtain necessary approvals and signatures, and officially close the deal. This transitions into the Onboard phase as you prepare for customer onboarding.' },
                 { id: 13, title: 'Account setup', description: 'Create customer account and configure initial settings.', details: 'Set up the customer account in your system, configure user access, establish billing, and initialize the customer profile with all relevant information.' },
                 { id: 14, title: 'Initial training', description: 'Provide onboarding training to key customer stakeholders.', details: 'Conduct training sessions to help customers understand how to use the solution. Cover key features, workflows, and best practices. May include both group sessions and one-on-one training.' },
                 { id: 15, title: 'Data migration', span: 2, description: 'Migrate customer data and configure integrations.', details: 'Work with the customer to migrate their existing data into the new system. This may involve data mapping, transformation, and validation. Also includes setting up any necessary integrations with their existing tools.' },
                 { id: 16, title: 'Go-live support', description: 'Provide hands-on support during initial go-live period.', details: 'Offer dedicated support during the first few weeks after go-live. Address questions, troubleshoot issues, and ensure smooth transition to everyday use.' }
             ]},
-            { id: 5, name: 'Everyday Use', description: 'Regular usage and adoption phase.', cards: [
+            { id: 5, name: 'Everyday Use', description: 'Regular usage and adoption phase.', dropOff: 12, cards: [
                 { id: 17, title: 'Data migration', span: 2, description: 'Migrate customer data and configure integrations.', details: 'Work with the customer to migrate their existing data into the new system. This may involve data mapping, transformation, and validation. Also includes setting up any necessary integrations with their existing tools.' },
                 { id: 18, title: 'Regular usage monitoring', description: 'Track customer usage patterns and adoption metrics.', details: 'Monitor how customers are using the solution, identify power users and areas of low adoption. Use this data to provide targeted support and identify expansion opportunities.' },
                 { id: 19, title: 'Ongoing support', description: 'Provide continuous customer support and assistance.', details: 'Handle support tickets, answer questions, troubleshoot issues, and ensure customers can effectively use the solution. Maintain high satisfaction levels through responsive support.' },
                 { id: 20, title: 'User feedback collection', span: 2, description: 'Gather feedback from users to improve the product and identify expansion opportunities.', details: 'Regularly collect feedback through surveys, interviews, and usage analytics. Understand what\'s working well and what could be improved. This feedback informs both product improvements and expansion opportunities.' }
             ]},
-            { id: 6, name: 'Expand', description: 'Scaling usage and adding features.', cards: [
+            { id: 6, name: 'Expand', description: 'Scaling usage and adding features.', dropOff: 18, cards: [
                 { id: 21, title: 'User feedback collection', span: 2, description: 'Gather feedback from users to improve the product and identify expansion opportunities.', details: 'Regularly collect feedback through surveys, interviews, and usage analytics. Understand what\'s working well and what could be improved. This feedback informs both product improvements and expansion opportunities.' },
                 { id: 22, title: 'Feature expansion', description: 'Add new features or modules based on customer needs.', details: 'Identify opportunities to expand usage by adding new features, modules, or capabilities that the customer needs. This could include additional integrations, advanced features, or new product lines.' },
                 { id: 23, title: 'User base growth', description: 'Help customer expand usage to more users or departments.', details: 'Work with the customer to identify opportunities to expand usage within their organization. This could involve onboarding new departments, adding more user licenses, or expanding to new use cases.' },
                 { id: 24, title: 'Upsell opportunities', span: 2, description: 'Identify and pursue opportunities to expand the relationship.', details: 'Proactively identify opportunities to expand the customer relationship through additional products, services, or higher-tier plans. This bridges Expand and Scale phases as larger deals require enterprise considerations.' }
             ]},
-            { id: 7, name: 'Scale', description: 'Enterprise scaling and optimization.', cards: [
+            { id: 7, name: 'Scale', description: 'Enterprise scaling and optimization.', dropOff: 5, cards: [
                 { id: 25, title: 'Upsell opportunities', span: 2, description: 'Identify and pursue opportunities to expand the relationship.', details: 'Proactively identify opportunities to expand the customer relationship through additional products, services, or higher-tier plans. This bridges Expand and Scale phases as larger deals require enterprise considerations.' },
                 { id: 26, title: 'Enterprise features', description: 'Implement enterprise-grade features and capabilities.', details: 'Deploy advanced enterprise features such as SSO, advanced security, compliance tools, and administrative controls. Ensure the solution meets enterprise requirements for security, governance, and scalability.' },
                 { id: 27, title: 'Performance optimization', description: 'Optimize system performance for large-scale usage.', details: 'Optimize the solution to handle enterprise-level usage. This includes database optimization, caching strategies, load balancing, and infrastructure scaling to ensure consistent performance at scale.' },
@@ -489,7 +504,19 @@
             visibleStages.forEach((stage, colIndex) => {
                 const header = document.createElement('div');
                 header.className = 'column-header';
-                header.textContent = stage.name;
+                
+                const title = document.createElement('span');
+                title.className = 'column-header-title';
+                title.textContent = stage.name;
+                header.appendChild(title);
+                
+                if (stage.dropOff !== undefined && stage.dropOff > 0) {
+                    const dropoff = document.createElement('span');
+                    dropoff.className = 'column-header-dropoff';
+                    dropoff.textContent = `-${stage.dropOff}%`;
+                    header.appendChild(dropoff);
+                }
+                
                 header.style.gridColumn = colIndex + 1;
                 header.style.gridRow = currentRow;
                 kanbanBoard.appendChild(header);
